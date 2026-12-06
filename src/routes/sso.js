@@ -23,3 +23,22 @@ export async function ssoPublicservice(env, user) {
   ]);
   return new Response(null, { status: 302, headers: { ...headers, Location: `${PUBLICSERVICE_URL}/sso?code=${code}` } });
 }
+
+// เข้าจาก system (หน้ารวมระบบ/เมนู) โดยไม่ต้องล็อกอินซ้ำ: แลกรหัสใช้ครั้งเดียวที่ system สร้างใน grades_sso_codes (อายุ 60 วินาที)
+// เป็น session ของระบบนี้ · รหัสผิด/หมดอายุ/บัญชีถูกระงับ → ไปหน้าเข้าสู่ระบบตามปกติ
+export async function ssoLogin(request, env, url, deps) {
+  const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
+  const go = (to, extra = {}) => new Response(null, { status: 302, headers: { ...headers, ...extra, Location: to } });
+  const code = String(url.searchParams.get("code") || "");
+  if (!/^[0-9a-f]{64}$/.test(code)) return go("/login.html");
+  const row = await env.DB.prepare("DELETE FROM grades_sso_codes WHERE code_hash = ? AND expires_at >= ? RETURNING user_id, session_version")
+    .bind(await sha256Hex(code), Math.floor(Date.now() / 1000)).first().catch(() => null);
+  if (!row) return go("/login.html");
+  const user = await env.DB.prepare("SELECT id, role, status, session_version FROM users WHERE id = ? AND deleted_at IS NULL").bind(row.user_id).first();
+  if (!user || user.status !== "active" || !user.role || user.role === "viewer") return go("/login.html");
+  if (Number(row.session_version) !== Number(user.session_version || 1)) return go("/login.html");
+  await env.DB.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(user.id).run();
+  const session = await deps.createSession(env, user.id, request, "grades");
+  const token = await deps.signJWT({ sub: user.id, sv: Number(user.session_version || 1), sid: session.sid }, env.JWT_SECRET);
+  return go("/", { "Set-Cookie": deps.buildSessionCookie(token) });
+}

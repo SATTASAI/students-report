@@ -318,6 +318,12 @@ export async function shell(active) {
     }
     throw err;
   }
+  // เข้าได้แล้ว: ล้างสถานะ "ลองล็อกอินผ่าน system" และพากลับหน้าที่ตั้งใจเปิดก่อนถูกส่งไปล็อกอิน
+  try {
+    sessionStorage.removeItem("ssoTried");
+    const n = sessionStorage.getItem("ssoNext");
+    if (n) { sessionStorage.removeItem("ssoNext"); if (n.startsWith("/") && !n.startsWith("//") && n !== location.pathname + location.search) { location.replace(n); } }
+  } catch { /* */ }
   rememberYear(me.year.id);
   // หน้าที่ทำงานรายภาค: หน้าแรก รายวิชา ประจำชั้น กิจกรรม บันทึกประจำวัน คลังเอกสาร
   const termPage = ["home", "activities", "logs", "docs", "calendar"].includes(active);
@@ -656,6 +662,7 @@ export function hashTab(allowed, fallback) {
 
 export async function logout() {
   await api("/api/auth/logout", { method: "POST" }).catch(() => {});
+  try { sessionStorage.setItem("ssoTried", "1"); } catch { /* */ } // ออกเองแล้ว ไม่ต้องเด้งไปล็อกอินผ่าน system อัตโนมัติ
   topLoc().href = "/login.html";
 }
 

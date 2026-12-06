@@ -17,7 +17,9 @@ import { handleCalendar } from "./routes/calendar.js";
 import { applySecurityHeaders } from "./lib/auth-sessions.js";
 import { handleActivity } from "./routes/usage.js";
 import { parentPp6 } from "./routes/parent.js";
-import { ssoPublicservice } from "./routes/sso.js";
+import { ssoPublicservice, ssoLogin } from "./routes/sso.js";
+import { createSession } from "./lib/auth-sessions.js";
+import { signJWT, buildSessionCookie } from "./lib/crypto.js";
 
 // header ความปลอดภัยชุดเดียวกับระบบบริหารโรงเรียน (HSTS, CSP, nosniff, กันการฝังหน้าเว็บ) — ดู src/lib/auth-sessions.js
 const withHeaders = (response) => applySecurityHeaders(response);
@@ -64,6 +66,8 @@ async function routeApi(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // เข้าจาก system โดยไม่ต้องล็อกอินซ้ำ (รหัสใช้ครั้งเดียวจาก /api/grades-sso ของ system)
+    if (url.pathname === "/sso" && request.method === "GET") return withHeaders(await ssoLogin(request, env, url, { createSession, signJWT, buildSessionCookie }));
     if (!url.pathname.startsWith("/api/")) {
       const res = await env.ASSETS.fetch(request);
       return withHeaders(res);
