@@ -68,7 +68,7 @@ test("ระบบผลการเรียน: เปลี่ยนสิท
 
   const page = await worker.fetch(new Request(ORIGIN + "/login.html"), env);
   assert.equal(page.headers.get("Content-Security-Policy"), CONTENT_SECURITY_POLICY);
-  assert.equal(page.headers.get("X-Frame-Options"), "SAMEORIGIN");
+  assert.match(page.headers.get("Content-Security-Policy"), /frame-ancestors 'self' https:\/\/system\.banpadengschool\.ac\.th/); // ฝังได้เฉพาะตัวเองและ portal
   const api = await call(env, "GET", "/api/me", null, { cookie: admin.cookie });
   assert.equal(api.res.headers.get("X-Content-Type-Options"), "nosniff");
   assert.match(fs.readFileSync("public/login.html", "utf8"), /data-turnstile[\s\S]*onload=onSchoolTurnstile/);
