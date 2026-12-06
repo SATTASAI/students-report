@@ -26,9 +26,13 @@
       <label class="field">รหัสผ่าน<input type="password" name="password" required autocomplete="current-password"></label>
       <div data-turnstile class="turnstile-box"></div>
       <button class="btn primary" id="go">เข้าสู่ระบบ</button>
-    </form><button type="button" class="btn" id="passkeyLogin" data-error="err" hidden>เข้าสู่ระบบด้วย Face ID / Passkey</button><p><a href="/passkeys.html">ตั้งค่า Passkey</a></p>
+    </form><a class="btn" id="ssoLogin" href="https://system.banpadengschool.ac.th/api/grades-sso" style="display:block;text-align:center;margin-top:10px;text-decoration:none">เข้าผ่านระบบบริหารโรงเรียน (system)</a><button type="button" class="btn" id="passkeyLogin" data-error="err" hidden>เข้าสู่ระบบด้วย Face ID / Passkey</button><p><a href="/passkeys.html">ตั้งค่า Passkey</a></p>
   </div>
 </main>
+<script>
+// ล็อกอินครั้งเดียว: ครั้งแรกในแท็บนี้ให้ไปเช็ก session ของ system ก่อน (ล็อกอิน system อยู่ = เข้าได้ทันที ไม่อยู่ = ล็อกอินที่ system แล้วกลับมา)
+(function(){try{if(sessionStorage.getItem('ssoTried'))return;sessionStorage.setItem('ssoTried','1');var n=new URLSearchParams(location.search).get('next');if(n&&n.charAt(0)==='/'&&n.charAt(1)!=='/')sessionStorage.setItem('ssoNext',n);}catch(e){return}location.replace('https://system.banpadengschool.ac.th/api/grades-sso');})();
+</script>
 <script src="/js/turnstile.js"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onSchoolTurnstile" async defer></script>
 <script src="/passkeys-client.js"></script>
