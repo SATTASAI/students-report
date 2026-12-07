@@ -35,7 +35,7 @@ export function mountAppBar({ tabs, icons, esc, side, setOpen, go, user = "" }) 
   bar.className = "bbar";
   bar.setAttribute("aria-label", "เมนูหลัก");
   bar.innerHTML = `<span class="bb-pill" aria-hidden="true"></span><span class="bb-tabs"></span>
-    <button type="button" class="bb-item bb-more" aria-controls="sidebar" aria-expanded="false" aria-label="เมนูเพิ่มเติม${user ? ` · ${esc(user)}` : ""}"><span class="bb-avatar">${esc(initial(user))}</span></button>`;
+    <button type="button" class="bb-item bb-more" aria-controls="sidebar" aria-expanded="false" aria-label="เมนูเพิ่มเติม${user ? ` · ${esc(user)}` : ""}"><span class="bb-avatar">${esc(initial(user))}</span><span>เมนู</span></button>`;
   document.body.append(bar);
   document.body.classList.add("has-bbar");
   const pill = bar.querySelector(".bb-pill");
@@ -44,7 +44,7 @@ export function mountAppBar({ tabs, icons, esc, side, setOpen, go, user = "" }) 
   // วาดแท็บใหม่ (เมื่อสลับบทบาท/ปีการศึกษา) — ไม่สร้างแถบใหม่ทั้งแถบ
   const setTabs = (next) => {
     tabs = next;
-    bar.querySelector(".bb-tabs").innerHTML = tabs.map((t, i) => `<a class="bb-item" href="${t.href}" data-i="${i}" aria-label="${esc(t.label)}" title="${esc(t.short || t.label)}">${icons[t.icon]}</a>`).join("");
+    bar.querySelector(".bb-tabs").innerHTML = tabs.map((t, i) => `<a class="bb-item" href="${t.href}" data-i="${i}" aria-label="${esc(t.label)}" title="${esc(t.short || t.label)}">${icons[t.icon]}<span>${esc(t.short || t.label)}</span></a>`).join("");
     items = [...bar.querySelectorAll("a.bb-item")];
     update();
   };
