@@ -1,7 +1,7 @@
 // สำรอง/กู้คืนข้อมูลเป็น JSON: ครบทุกตาราง gr_*, กู้คืนแล้วข้อมูลตรงไฟล์, อัปโหลดไม่ครบไม่แตะข้อมูลจริง
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/index.js";
+import worker from "./_portal.mjs";
 import { makeEnv } from "../dev/server.mjs";
 import { PASSWORD } from "../dev/seed.mjs";
 import { BACKUP_FORMAT } from "../src/routes/backup.js";

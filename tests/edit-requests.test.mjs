@@ -1,7 +1,7 @@
 // คำขอแก้ไขหลังปิดการกรอก/ส่งผล: ครูขอ → ฝ่ายวัดผลอนุมัติ → แก้ได้ · ครูประจำชั้นแก้หลังอนุมัติ → รายวิชากลับไปรออนุมัติใหม่
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/index.js";
+import worker from "./_portal.mjs";
 import { makeEnv } from "../dev/server.mjs";
 import { PASSWORD } from "../dev/seed.mjs";
 

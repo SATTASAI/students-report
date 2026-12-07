@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/index.js";
+import worker from "./_portal.mjs";
+import realWorker from "../src/index.js";
 import { makeEnv } from "../dev/server.mjs";
 import { PASSWORD } from "../dev/seed.mjs";
 
@@ -28,14 +29,14 @@ async function setup() {
   return { env, call };
 }
 
-test("เข้าสู่ระบบ: รหัสผิด / ยังไม่มีสิทธิ์ / ล็อกหลังผิด 5 ครั้ง", async () => {
-  const { call } = await setup();
+test("เข้าสู่ระบบ: ล็อกอินที่ portal เท่านั้น · ไม่มี session = 401 · ยังไม่มีสิทธิ์ = 403", async () => {
+  const { env, call } = await setup();
+  const res = await realWorker.fetch(new Request(ORIGIN + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json", Origin: ORIGIN }, body: JSON.stringify({ email: "teacher1@test.local", password: PASSWORD }) }), env);
+  assert.equal(res.status, 410);
+  assert.equal(res.headers.get("Set-Cookie"), null);
   await call(null, "POST", "/api/auth/login", { email: "teacher1@test.local", password: "wrong" }, { expect: 401 });
   await call(null, "GET", "/api/me", null, { expect: 401 });
   await call("pending", "GET", "/api/me", null, { expect: 403 });
-  for (let i = 0; i < 4; i++) await call(null, "POST", "/api/auth/login", { email: "teacher2@test.local", password: "x" }, { expect: 401 });
-  await call(null, "POST", "/api/auth/login", { email: "teacher2@test.local", password: "x" }, { expect: 401 });
-  await call(null, "POST", "/api/auth/login", { email: "teacher2@test.local", password: PASSWORD }, { expect: 429 });
 });
 
 test("กันคำขอข้ามเว็บไซต์ (CSRF)", async () => {

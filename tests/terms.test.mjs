@@ -1,7 +1,7 @@
 // ทำงานรายภาคเรียน: ภาคปัจจุบัน, การมาเรียนแยกภาค, หนังสือแจ้งผู้ปกครองรายภาค, ความคืบหน้ารายภาค
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/index.js";
+import worker from "./_portal.mjs";
 import { makeEnv } from "../dev/server.mjs";
 import { PASSWORD } from "../dev/seed.mjs";
 import { currentTerm, termOfDate } from "../src/lib/data.js";

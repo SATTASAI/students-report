@@ -1,7 +1,7 @@
 // นักเรียนย้ายห้องกลางปี: คะแนนภาค 1 อยู่ห้องเดิม ภาค 2 อยู่ห้องใหม่ → ผลการเรียนทั้งปีต้องรวม 2 ภาค (เดิมเห็นภาคเดียว เกรดเป็น "-")
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/index.js";
+import worker from "./_portal.mjs";
 import { makeEnv } from "../dev/server.mjs";
 import { PASSWORD } from "../dev/seed.mjs";
 

@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";
-import worker from "../src/index.js";
+import worker from "./_portal.mjs";
 import { makeEnv } from "../dev/server.mjs";
 import { PASSWORD } from "../dev/seed.mjs";
 test("สรุปผลสัมฤทธิ์: อันดับเกรดเฉลี่ยสูงสุด 3 อันดับแรกของแต่ละชั้น (คะแนนเท่ากันได้อันดับเดียวกัน)", async () => {

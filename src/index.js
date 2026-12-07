@@ -3,7 +3,7 @@
 import {handleSchoolPasskeys} from './routes/passkeys.js';
 import { json, HttpError, currentUser, viewerMayAccess } from "./lib/http.js";
 import { ensureSchema } from "./lib/schema.js";
-import { login, logout } from "./routes/auth.js";
+import { logout } from "./routes/auth.js";
 import { handleAdmin } from "./routes/admin.js";
 import { handleCourses } from "./routes/courses.js";
 import { handleHomeroom } from "./routes/homeroom.js";
@@ -35,7 +35,8 @@ async function routeApi(request, env, url) {
   }
 
   if(url.pathname.startsWith("/api/passkeys"))return handleSchoolPasskeys(request,env);
-  if (parts[1] === "auth" && parts[2] === "login" && method === "POST") return login(request, env);
+  // ล็อกอินที่ portal เท่านั้น (system.banpadengschool.ac.th) — ระบบนี้ไม่มีหน้าล็อกอินของตัวเองแล้ว
+  if (parts[1] === "auth" && parts[2] === "login" && method === "POST") return json({ error: "เข้าสู่ระบบผ่าน portal ที่ system.banpadengschool.ac.th เท่านั้น", portal: "https://system.banpadengschool.ac.th/api/grades-sso" }, 410);
   if (parts[1] === "auth" && parts[2] === "logout" && method === "POST") return logout(request, env);
   // ผู้ปกครอง/บุคคลภายนอกดู ปพ.6 ด้วยเลขบัตรประชาชน + วันเกิด (ไม่ต้องเข้าสู่ระบบ)
   if (parts[1] === "parent" && parts[2] === "pp6" && method === "POST") return parentPp6(request, env);

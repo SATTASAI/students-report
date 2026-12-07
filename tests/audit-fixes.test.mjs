@@ -1,7 +1,7 @@
 // ป้องกันจุดผิดพลาดที่พบจากการตรวจระบบ (8 ต.ค. 2569): อัตราส่วน โครงสร้าง การบันทึก และเอกสาร
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/index.js";
+import worker from "./_portal.mjs";
 import { makeEnv } from "../dev/server.mjs";
 import { PASSWORD } from "../dev/seed.mjs";
 import { remedialCap, indicatorResult, requiredHours, computeStudentResult, effectiveScore } from "../public/js/grading.js";

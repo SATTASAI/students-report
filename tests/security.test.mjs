@@ -1,10 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import worker from "../src/index.js";
+import worker from "./_portal.mjs";
 import { makeEnv } from "../dev/server.mjs";
 import { PASSWORD } from "../dev/seed.mjs";
-import { CONTENT_SECURITY_POLICY } from "../src/lib/auth-sessions.js";
+import { CONTENT_SECURITY_POLICY, createSession } from "../src/lib/auth-sessions.js";
+import { portalLogin } from "./_portal.mjs";
+import { clearPortalSessionCache } from "../src/lib/portal-session.js";
+import { signJWT, AUTH_COOKIE_NAME } from "../src/lib/crypto.js";
 
 const ORIGIN = "http://school.test";
 const CHROME_WIN = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36";
@@ -23,40 +26,32 @@ const login = async (env, email, opts = {}) => {
 const alerts = async (env, email) => (await env.DB.prepare(
   "SELECT n.kind, n.message FROM security_notifications n JOIN users u ON u.id = n.user_id WHERE u.email = ? ORDER BY n.id").bind(email).all()).results;
 
-test("ระบบผลการเรียน: เข้าสู่ระบบสร้าง session รายอุปกรณ์ แจ้งอุปกรณ์ใหม่ และออกจากระบบแล้วใช้ token เดิมไม่ได้", async () => {
+test("ระบบผลการเรียน: session เดียวกับ portal — ออกจาก portal/ระบบนี้/อุปกรณ์ = ใช้ token เดิมไม่ได้ · token ที่ไม่ผูก portal ใช้ไม่ได้", async () => {
   const env = await makeEnv();
-  const a = await login(env, "teacher1@test.local");
-  assert.equal(a.status, 200);
-  const sid = JSON.parse(Buffer.from(a.cookie.split("=")[1].split(".")[1], "base64url")).sid;
-  const row = await env.DB.prepare("SELECT app, device_label FROM auth_sessions WHERE id = ?").bind(sid).first();
-  assert.equal(row.app, "grades"); assert.equal(row.device_label, "Chrome บน Windows");
-  assert.equal((await alerts(env, "teacher1@test.local")).length, 0);
-  const b = await login(env, "teacher1@test.local", { ua: SAFARI_IPHONE });
-  const [alert] = await alerts(env, "teacher1@test.local");
-  assert.equal(alert.kind, "new_device"); assert.match(alert.message, /ระบบรายงานผลการเรียนจากอุปกรณ์ใหม่: Safari บน iPhone/);
+  const t1 = await env.DB.prepare("SELECT id, session_version FROM users WHERE email = ?").bind("teacher1@test.local").first();
+  const a = await portalLogin(env, ORIGIN, t1.id);
+  const b = await portalLogin(env, ORIGIN, t1.id);
+  const cookieA = a.cookie.split(";")[0], cookieB = b.cookie.split(";")[0];
+  const payload = JSON.parse(Buffer.from(cookieA.split("=")[1].split(".")[1], "base64url"));
+  assert.equal(payload.psid, a.portalSid);
+  const row = await env.DB.prepare("SELECT app FROM auth_sessions WHERE id = ?").bind(payload.sid).first();
+  assert.equal(row.app, "grades");
+  assert.equal((await call(env, "GET", "/api/me", null, { cookie: cookieA })).status, 200);
 
-  // ออกจากระบบอุปกรณ์จากระบบบริหารโรงเรียน (ตารางเดียวกัน) → ระบบผลการเรียนปฏิเสธทันที
-  await env.DB.prepare("UPDATE auth_sessions SET revoked_at = datetime('now') WHERE id = ?").bind(sid).run();
-  assert.equal((await call(env, "GET", "/api/me", null, { cookie: a.cookie })).status, 401);
-  assert.equal((await call(env, "GET", "/api/me", null, { cookie: b.cookie })).status, 200);
-  await call(env, "POST", "/api/auth/logout", null, { cookie: b.cookie });
-  assert.equal((await call(env, "GET", "/api/me", null, { cookie: b.cookie })).status, 401);
-});
+  // ออกจากระบบที่ portal → ระบบผลการเรียนปฏิเสธ (อีกอุปกรณ์ยังใช้ได้)
+  await env.DB.prepare("UPDATE auth_sessions SET revoked_at = datetime('now') WHERE id = ?").bind(a.portalSid).run();
+  clearPortalSessionCache();
+  assert.equal((await call(env, "GET", "/api/me", null, { cookie: cookieA })).status, 401);
+  assert.equal((await call(env, "GET", "/api/me", null, { cookie: cookieB })).status, 200);
+  await call(env, "POST", "/api/auth/logout", null, { cookie: cookieB });
+  assert.equal((await call(env, "GET", "/api/me", null, { cookie: cookieB })).status, 401);
 
-test("ระบบผลการเรียน: ใส่รหัสผิดจนถูกพักแจ้งเจ้าของบัญชี · Turnstile บังคับเมื่อตั้ง secret", async () => {
-  const env = await makeEnv();
-  for (let i = 0; i < 5; i++) await call(env, "POST", "/api/auth/login", { email: "teacher2@test.local", password: "x" }, { ip: "192.0.2.1" });
-  const lock = await alerts(env, "teacher2@test.local");
-  assert.equal(lock.length, 1); assert.match(lock[0].message, /ใส่รหัสผ่านผิด 5 ครั้งที่ระบบรายงานผลการเรียน จาก IP 192\.0\.2\.1/);
-
-  env.TURNSTILE_SECRET_KEY = "secret";
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = async (url, init) => String(url).includes("turnstile")
-    ? new Response(JSON.stringify({ success: init.body.get("response") === "ok-token" })) : realFetch(url, init);
-  try {
-    assert.equal((await login(env, "teacher1@test.local")).status, 400);
-    assert.equal((await login(env, "teacher1@test.local", { body: { turnstile_token: "ok-token" } })).status, 200);
-  } finally { globalThis.fetch = realFetch; }
+  // token ที่ไม่ได้มาจาก portal (ไม่มี psid) ใช้ไม่ได้ แม้ session ของระบบนี้ยังอยู่
+  const sid = (await createSession(env, t1.id, new Request(ORIGIN), "grades")).sid;
+  const bare = await signJWT({ sub: t1.id, sv: Number(t1.session_version || 1), sid }, env.JWT_SECRET);
+  assert.equal((await call(env, "GET", "/api/me", null, { cookie: `${AUTH_COOKIE_NAME}=${bare}` })).status, 401);
+  // passkey ของระบบนี้ไม่ออก session (Face ID ใช้ที่ portal)
+  assert.equal((await call(env, "POST", "/api/passkeys/login/finish", {})).status === 200, false);
 });
 
 test("ระบบผลการเรียน: เปลี่ยนสิทธิ์ทีมวัดผลแจ้งเจ้าของบัญชีและผู้ดูแลระบบ · header ความปลอดภัย", async () => {

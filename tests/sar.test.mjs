@@ -1,7 +1,7 @@
 // SAR มาตรฐานที่ 1: ตัวชี้วัดคำนวณจากข้อมูลจริงในระบบ + ค่าเป้าหมาย/ค่าที่กรอกเอง/ระดับคุณภาพ
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/index.js";
+import worker from "./_portal.mjs";
 import { makeEnv } from "../dev/server.mjs";
 import { PASSWORD } from "../dev/seed.mjs";
 import { evaluateSar, levelOf, SAR_ITEMS, DEFAULT_LEVELS } from "../public/js/sar.js";

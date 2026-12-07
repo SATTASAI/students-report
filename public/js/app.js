@@ -662,8 +662,8 @@ export function hashTab(allowed, fallback) {
 
 export async function logout() {
   await api("/api/auth/logout", { method: "POST" }).catch(() => {});
-  try { sessionStorage.setItem("ssoTried", "1"); } catch { /* */ } // ออกเองแล้ว ไม่ต้องเด้งไปล็อกอินผ่าน system อัตโนมัติ
-  topLoc().href = "/login.html";
+  // session เดียวกับ portal: ออกจากระบบที่นี่ = ออกจาก portal และทุกระบบ
+  topLoc().href = "https://system.banpadengschool.ac.th/logout.html";
 }
 
 // กล่องยืนยัน/ฟอร์ม

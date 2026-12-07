@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/index.js";
+import worker from "./_portal.mjs";
 import { makeEnv } from "../dev/server.mjs";
 import { PASSWORD } from "../dev/seed.mjs";
 import { ASSESSMENT_GROUPS, summarizeGroup, activityResult, validAssessmentValue, summaryText } from "../public/js/grading.js";

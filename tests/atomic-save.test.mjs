@@ -1,7 +1,7 @@
 // บันทึกคะแนนแบบทั้งชุด (atomic) และกันการส่งผลด้วยข้อมูลที่เปลี่ยนไประหว่างตรวจ — gr-22
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/index.js";
+import worker from "./_portal.mjs";
 import { makeEnv } from "../dev/server.mjs";
 import { PASSWORD } from "../dev/seed.mjs";
 import { guardedBatch, batchAll, HttpError } from "../src/lib/http.js";

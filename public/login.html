@@ -19,39 +19,14 @@
   <div class="auth-card">
     <img src="/logo.png" alt="ตราโรงเรียนบ้านป่าเด็ง">
     <h1>ระบบรายงานผลการเรียน</h1>
-    <p class="muted">ใช้อีเมลและรหัสผ่านเดียวกับระบบบริหารโรงเรียนบ้านป่าเด็ง</p>
-    <form id="f">
-      <div class="err" id="err" hidden></div>
-      <label class="field">อีเมล<input type="email" name="email" required autocomplete="email" autofocus></label>
-      <label class="field">รหัสผ่าน<input type="password" name="password" required autocomplete="current-password"></label>
-      <div data-turnstile class="turnstile-box"></div>
-      <button class="btn primary" id="go">เข้าสู่ระบบ</button>
-    </form><a class="btn" id="ssoLogin" href="https://system.banpadengschool.ac.th/api/grades-sso" style="display:block;text-align:center;margin-top:10px;text-decoration:none">เข้าผ่านระบบบริหารโรงเรียน (system)</a><button type="button" class="btn" id="passkeyLogin" data-error="err" hidden>เข้าสู่ระบบด้วย Face ID / Passkey</button><p><a href="/passkeys.html">ตั้งค่า Passkey</a></p>
+    <p class="muted">เข้าสู่ระบบที่ portal โรงเรียน (system.banpadengschool.ac.th) ครั้งเดียว ใช้ได้ทุกระบบ</p>
+    <a class="btn primary" id="ssoLogin" href="https://system.banpadengschool.ac.th/api/grades-sso" style="display:block;text-align:center;margin-top:18px;text-decoration:none">เข้าสู่ระบบผ่าน portal</a>
   </div>
 </main>
 <script>
-// ล็อกอินครั้งเดียว: ครั้งแรกในแท็บนี้ให้ไปเช็ก session ของ system ก่อน (ล็อกอิน system อยู่ = เข้าได้ทันที ไม่อยู่ = ล็อกอินที่ system แล้วกลับมา)
-(function(){try{if(sessionStorage.getItem('ssoTried'))return;sessionStorage.setItem('ssoTried','1');var n=new URLSearchParams(location.search).get('next');if(n&&n.charAt(0)==='/'&&n.charAt(1)!=='/')sessionStorage.setItem('ssoNext',n);}catch(e){return}location.replace('https://system.banpadengschool.ac.th/api/grades-sso');})();
-</script>
-<script src="/js/turnstile.js"></script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onSchoolTurnstile" async defer></script>
-<script src="/passkeys-client.js"></script>
-<script type="module">
-import { api } from "/js/app.js";
-const f = document.getElementById("f"), err = document.getElementById("err"), go = document.getElementById("go");
-SchoolPasskeys.mount(document.getElementById('passkeyLogin'),()=>{const next=new URLSearchParams(location.search).get('next');location.href=next&&next.startsWith('/')&&!next.startsWith('//')?next:'/';});
-f.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  err.hidden = true; go.disabled = true; go.textContent = "กำลังเข้าสู่ระบบ…";
-  try {
-    await api("/api/auth/login", { method: "POST", body: { ...Object.fromEntries(new FormData(f)), turnstile_token: SchoolTurnstile.token() } });
-    const next = new URLSearchParams(location.search).get("next");
-    location.href = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
-  } catch (ex) {
-    err.textContent = ex.message; err.hidden = false; SchoolTurnstile.reset();
-    go.disabled = false; go.textContent = "เข้าสู่ระบบ";
-  }
-});
+// ไม่มีหน้าล็อกอินของระบบนี้แล้ว: ไปขอ session จาก portal ทันที (ครั้งแรกในแท็บ) · ถ้าเพิ่งลองแล้วไม่สำเร็จ ให้กดปุ่มเอง กันวนซ้ำ
+(function(){var n=new URLSearchParams(location.search).get('next');try{if(n&&n.charAt(0)==='/'&&n.charAt(1)!=='/')sessionStorage.setItem('ssoNext',n);if(sessionStorage.getItem('ssoTried'))return;sessionStorage.setItem('ssoTried','1');}catch(e){return}location.replace('https://system.banpadengschool.ac.th/api/grades-sso');})();
+document.getElementById('ssoLogin').addEventListener('click',function(){try{sessionStorage.removeItem('ssoTried')}catch(e){}});
 </script>
 </body>
 </html>
