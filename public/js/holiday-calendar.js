@@ -58,6 +58,15 @@ export async function renderHolidayCalendar(view, yq, render) {
   if (!/^\d{4}-\d{2}$/.test(calMonth)) calMonth = months.includes(today.slice(0, 7)) || !months.length ? today.slice(0, 7) : months[0];
   const holidayNames = [...new Set([...HOLIDAY_PRESETS, ...c.holidays.map((h) => h.name), ...activities.map((h) => h.name)])];
   let calKind = "holiday";
+  // สรุปวันหยุดแยกภาคเรียน: ภาคเรียนที่ 1, 2 … และช่วงนอกภาคเรียน (ปิดภาค)
+  const termSections = terms.map((t) => ({ term: t, title: `ภาคเรียนที่ ${t.term_number}`, dates: `${thDate(t.start_date, false)} – ${thDate(t.end_date, false)}`, items: [] }));
+  const offSection = { term: null, title: "นอกภาคเรียน (ปิดภาคเรียน)", dates: "", items: [] };
+  groups.forEach((g, i) => { const t = termOf(g.from); (termSections.find((s) => s.term === t) || offSection).items.push({ g, i }); });
+  if (offSection.items.length) termSections.push(offSection);
+  for (const sec of termSections) {
+    sec.hol = sec.items.filter(({ g }) => g.kind === "holiday").reduce((n, { g }) => n + g.dates.length, 0);
+    sec.act = sec.items.filter(({ g }) => g.kind === "activity").reduce((n, { g }) => n + g.dates.length, 0);
+  }
 
   view.innerHTML = `<div class="cal-summary">
       ${terms.map((t, i) => `<div class="cal-stat"><span>ภาคเรียนที่ ${t.term_number}</span><strong>${termDays[i]}</strong><small>วันเรียน · ${thDate(t.start_date, false)} – ${thDate(t.end_date, false)}</small></div>`).join("")}
@@ -96,9 +105,12 @@ export async function renderHolidayCalendar(view, yq, render) {
         <button class="btn ghost" id="calCancel">ยกเลิก</button>
       </div>
     </div>
-    <div class="panel"><div class="panel-head"><h2>วันหยุดและวันกิจกรรมทั้งปี</h2><span class="muted small">${groups.length} รายการ · แตะเพื่อไปที่เดือนนั้น</span>
+    <div class="panel"><div class="panel-head"><h2>วันหยุดและวันกิจกรรมทั้งปี</h2><span class="muted small">${groups.length} รายการ · แยกตามภาคเรียน · แตะเพื่อไปที่เดือนนั้น</span>
       ${canEdit ? `<button class="btn small" id="calGov" data-tip="ใส่วันหยุดราชการที่ยังไม่มีในปฏิทินกลับเข้าไป (รวมวันที่เคยลบ) ไม่ทับวันที่ตั้งชื่อไว้แล้ว">เติมวันหยุดราชการ</button>` : ""}</div>
-      <div class="cal-list">${groups.map((g, i) => `<button class="cal-item${g.gov ? " gov" : ""}${g.kind === "activity" ? " act" : ""}" data-go="${i}"><span class="cal-item-date">${thRange(g.from, g.to)}</span><span class="cal-item-name">${esc(g.name)}${g.gov ? ' <em class="gov-tag">ราชการ</em>' : ""}${g.kind === "activity" ? ' <em class="act-tag">กิจกรรม</em>' : ""}</span><span class="cal-item-n">${g.dates.length} วัน</span></button>`).join("") || (canEdit ? '<p class="empty">ยังไม่มีวันหยุด — แตะวันที่ในปฏิทินด้านบนเพื่อเริ่ม</p>' : '<p class="empty">ฝ่ายวัดผลยังไม่ได้ตั้งวันหยุด</p>')}</div>
+      ${groups.length ? termSections.map((sec) => `<div class="cal-term-sec">
+        <h3 class="cal-term-head">${esc(sec.title)}<span class="cal-term-count">หยุด ${sec.hol} วัน${sec.act ? ` · กิจกรรม ${sec.act} วัน` : ""}</span>${sec.dates ? `<small class="muted">${sec.dates}</small>` : ""}</h3>
+        <div class="cal-list">${sec.items.map(({ g, i }) => `<button class="cal-item${g.gov ? " gov" : ""}${g.kind === "activity" ? " act" : ""}" data-go="${i}"><span class="cal-item-date">${thRange(g.from, g.to)}</span><span class="cal-item-name">${esc(g.name)}${g.gov ? ' <em class="gov-tag">ราชการ</em>' : ""}${g.kind === "activity" ? ' <em class="act-tag">กิจกรรม</em>' : ""}</span><span class="cal-item-n">${g.dates.length} วัน</span></button>`).join("") || '<p class="empty">ไม่มีวันหยุดในภาคเรียนนี้</p>'}</div>
+      </div>`).join("") : `<div class="cal-list">${canEdit ? '<p class="empty">ยังไม่มีวันหยุด — แตะวันที่ในปฏิทินด้านบนเพื่อเริ่ม</p>' : '<p class="empty">ฝ่ายวัดผลยังไม่ได้ตั้งวันหยุด</p>'}</div>`}
     </div>
     <div class="panel"><div class="panel-head"><h2>วันสำคัญในปีการศึกษา</h2><span class="muted small">แสดงประกอบปฏิทิน · ไม่เพิ่มวันหยุด</span></div>
       <div class="cal-list">${importantDays.map((d) => {
