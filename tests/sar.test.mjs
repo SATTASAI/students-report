@@ -54,8 +54,12 @@ test("SAR จากข้อมูลจริง: ผลการเรีย�
   const sc = (sid, pct) => items.map((it) => ({ item_id: it.id, student_id: sid, score: Math.round(it.max_score * pct) }));
   await call("t1", "PUT", `/api/courses/${c.id}/scores`, { changes: [...sc(a.id, 0.9), ...sc(b.id, 0.55)] }, { expect: 200 });
   // คุณลักษณะ: a ดีเยี่ยมทุกข้อ, b ผ่านทุกข้อ
-  const trait = (sid, v) => Array.from({ length: 8 }, (_, i) => ({ student_id: sid, item_key: `trait_${i + 1}`, value: v }));
-  await call("t1", "PUT", `/api/homeroom/assessments?${Q}`, { changes: [...trait(a.id, "3"), ...trait(b.id, "1")] }, { expect: 200 });
+  const trait = (sid, v) => [1, 2].flatMap((t) => Array.from({ length: 8 }, (_, i) => ({ student_id: sid, item_key: `trait_${i + 1}_t${t}`, value: v })));
+  await call("t1", "PUT", `/api/homeroom/assessments?${Q}`, { changes: [...trait(a.id, "3"), ...trait(b.id, "1"),
+    // สมรรถนะ: การคิด ครบ 2 ภาค (a เฉลี่ย 2.5 → 3, b เฉลี่ย 1) · แก้ปัญหา มีเฉพาะภาค 1 → ยังไม่นับ
+    { student_id: a.id, item_key: "comp_2_t1", value: "2" }, { student_id: a.id, item_key: "comp_2_t2", value: "3" },
+    { student_id: b.id, item_key: "comp_2_t1", value: "1" }, { student_id: b.id, item_key: "comp_2_t2", value: "1" },
+    { student_id: a.id, item_key: "comp_3_t1", value: "3" }] }, { expect: 200 });
   // แบบบันทึก: ดื่มนม 2 ครั้ง, ตรวจสุขภาพ สะอาด 3 ไม่สะอาด 1
   await call("t1", "PUT", `/api/homeroom/logs?${Q}`, { changes: [
     { student_id: a.id, type: "milk", date: "2026-11-03", value: "1" }, { student_id: b.id, type: "milk", date: "2026-11-03", value: "1" },
@@ -74,7 +78,9 @@ test("SAR จากข้อมูลจริง: ผลการเรีย�
   assert.deepEqual(m["area:ภาษาไทย"], { num: 1, den: 2 });
   assert.deepEqual(m.core3, { num: 1, den: 2 });
   assert.deepEqual(m.trait_good, { num: 1, den: 2 });
-  assert.equal(m.trait_7.den, 2);
+  assert.deepEqual(m.trait_7, { num: 1, den: 2 });
+  assert.deepEqual(m.comp_2, { num: 1, den: 2 });
+  assert.equal(m.comp_3, undefined);
   assert.deepEqual(m.health_clean, { num: 3, den: 4 });
   assert.deepEqual(m.milk, { num: 2, den: kids.length }); // เฉพาะวันที่ห้องนี้บันทึกจริง (1 วัน) × นักเรียนที่มาเรียน — ไม่ใช่ทั้งปีทุกห้อง
   assert.deepEqual(m.nut_shape, { num: 1, den: 2 });

@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import worker from "./_portal.mjs";
 import { makeEnv } from "../dev/server.mjs";
 import { PASSWORD } from "../dev/seed.mjs";
-import { ASSESSMENT_GROUPS, summarizeGroup, activityResult, validAssessmentValue, summaryText } from "../public/js/grading.js";
+import { ASSESSMENT_GROUPS, summarizeGroup, activityResult, validAssessmentValue, summaryText, termKey } from "../public/js/grading.js";
 
 // ข้อมูลจริงจาก ปพ.5 ท11101 ป.1/1 ภาค 1/2569 (Q-Info): [คะแนนรายข้อ, ผลสรุปที่ Q-Info พิมพ์]
 const REAL = {"rtw":[[[2,2,2,2,2],2],[[3,3,3,2,2],3],[[2,2,2,2,2],2],[[3,3,2,2,2],2],[[2,2,2,2,2],2],[[3,3,3,3,3],3],[[3,2,2,2,2],2],[[3,3,2,2,2],2],[[3,3,3,2,2],3],[[2,2,2,2,2],2],[[3,3,3,3,3],3],[[3,3,3,3,3],3],[[2,2,2,2,2],2],[[3,3,3,3,3],3],[[2,2,2,2,2],2],[[3,3,3,3,3],3],[[2,2,2,2,2],2],[[3,3,3,3,3],3],[[2,2,2,2,2],2],[[3,3,3,3,3],3],[[3,3,2,2,2],2],[[2,2,2,2,2],2]],"trait":[[[3,3,2,3,3,3,3,2],3],[[3,3,3,3,3,3,3,3],3],[[3,3,2,2,3,2,3,2],2],[[3,3,3,3,3,3,3,3],3],[[3,3,2,2,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,2,3,3,3,3],3],[[3,3,3,2,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3],[[3,3,3,3,3,3,3,3],3]]};
 const G = (k) => ASSESSMENT_GROUPS.find((g) => g.key === k);
-const vals = (g, arr) => Object.fromEntries(g.items.map(([k], i) => [k, String(arr[i])]));
+// ประเมินรายภาค (17 พ.ย. 2569): ใส่ค่าเดียวกันทั้ง 2 ภาค ผลทั้งปีจึงเท่ากับค่าที่ให้
+const vals = (g, arr) => Object.fromEntries(g.items.flatMap(([k], i) => [1, 2].map((t) => [termKey(k, t), String(arr[i])])));
 
 test("ปพ.5 จริง: ผลสรุปอ่านคิดฯ 5 ข้อ และคุณลักษณะ 8 ข้อ ตรงกับ Q-Info ทั้ง 22 คน", () => {
   for (const key of ["rtw", "trait"]) {
@@ -24,7 +25,7 @@ test("เกณฑ์สรุป: กรณีขอบ", () => {
   assert.equal(summarizeGroup(t, vals(t, [3, 3, 3, 3, 3, 1, 1, 1])), "2");      // ดีเยี่ยม 5 แต่มีต่ำกว่าดี
   assert.equal(summarizeGroup(t, vals(t, [2, 2, 2, 2, 2, 2, 2, 2])), "2");      // ดีทั้งหมด
   assert.equal(summarizeGroup(t, vals(t, [3, 1, 1, 1, 1, 1, 1, 1])), "1");
-  assert.equal(summarizeGroup(t, { trait_1: "3" }), null);                       // ยังประเมินไม่ครบ
+  assert.equal(summarizeGroup(t, { trait_1_t1: "3" }), null);                       // ยังประเมินไม่ครบ
   assert.equal(summarizeGroup(r, vals(r, [3, 3, 3, 2, 1])), "2");               // รวม 12
   assert.equal(summarizeGroup(r, vals(r, [1, 1, 1, 1, 1])), "1");               // รวม 5
   assert.equal(summarizeGroup(r, vals(r, [1, 1, 1, 1, 0])), "0");               // รวม 4
@@ -34,6 +35,12 @@ test("เกณฑ์สรุป: กรณีขอบ", () => {
   assert.equal(summarizeGroup(c, vals(c, [3, 3, 3, 2, 2])), "3");               // รวม 13
   assert.equal(summarizeGroup(c, vals(c, [3, 3, 2, 2, 2])), "2");               // รวม 12
   assert.equal(summarizeGroup(c, vals(c, [1, 1, 1, 1, 0])), "0");               // รวม 4
+  // รายภาค: สรุปเฉพาะภาคนั้นได้ แต่ผลทั้งปีต้องมีครบ 2 ภาค และใช้ค่าเฉลี่ยรายข้อ
+  const t1 = Object.fromEntries(t.items.map(([k]) => [termKey(k, 1), "3"]));
+  assert.equal(summarizeGroup(t, t1, 1), "3");
+  assert.equal(summarizeGroup(t, t1, 2), null);
+  assert.equal(summarizeGroup(t, t1), null);
+  assert.equal(summarizeGroup(t, { ...t1, ...Object.fromEntries(t.items.map(([k]) => [termKey(k, 2), "1"])) }), "2"); // เฉลี่ย 2
   assert.equal(summaryText(c, "1"), "พอใช้");
   assert.equal(summaryText(t, "2"), "ดี");
 });
@@ -57,7 +64,8 @@ test("ปพ.5.1: ค่าเริ่มต้นผ่าน ติ๊กเ�
   assert.equal(validAssessmentValue("act_club_o", "มผ"), false);
   assert.equal(validAssessmentValue("act_club_o3", "มผ"), false);
   assert.equal(validAssessmentValue("act_club", "มผ"), false);
-  assert.equal(validAssessmentValue("rtw_5", "3"), true);
+  assert.equal(validAssessmentValue("rtw_5_t1", "3"), true);
+  assert.equal(validAssessmentValue("rtw_5", "3"), false); // คีย์เดิมก่อนแยกภาค
   assert.equal(validAssessmentValue("rtw_read", "3"), false);
 });
 
@@ -122,7 +130,7 @@ test("ครูประจำชั้น: ความคิดเห็น 4 
   assert.equal(d.body[s[0].id], undefined);
   // กิจกรรมพัฒนาผู้เรียนบันทึกที่หน้ากิจกรรมเท่านั้น
   await call("t1", "PUT", `/api/homeroom/assessments?${Q}`, { changes: [{ student_id: s[0].id, item_key: "act_scout_t1", value: "มผ" }] }, { expect: 400 });
-  await call("t1", "PUT", `/api/homeroom/assessments?${Q}`, { changes: [{ student_id: s[0].id, item_key: "rtw_5", value: "2" }] }, { expect: 200 });
+  await call("t1", "PUT", `/api/homeroom/assessments?${Q}`, { changes: [{ student_id: s[0].id, item_key: "rtw_5_t1", value: "2" }] }, { expect: 200 });
 });
 
 test("กิจกรรมพัฒนาผู้เรียน: ครูประจำชั้นบันทึกครบ 4 กิจกรรม ผลขึ้น ปพ.6", async () => {

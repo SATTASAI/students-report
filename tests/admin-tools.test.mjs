@@ -132,7 +132,8 @@ test("รายชื่อนักเรียน: ฝ่ายวัดผล
   d = (await call("admin", "GET", `/api/roster?${Q}`, null, { expect: 200 })).data;
   assert.ok(!d.students.some((s) => s.id === s3.id));
   const p6 = (await call("admin", "GET", `/api/roster?grade=${encodeURIComponent("ป.6")}&room=1`, null, { expect: 200 })).data;
-  assert.ok(p6.students.some((s) => s.id === s3.id && !s.manual_number));
+  // ย้ายห้องหลังเปิดภาค: ต่อท้ายเลขที่ของห้องใหม่ (กติกา 15 ต.ค. 2569)
+  assert.equal(p6.students.find((s) => s.id === s3.id).manual_number, Math.max(...p6.students.map((s) => s.number || 0)));
 });
 
 test("ครูสมัครใหม่ (ยังไม่มีบทบาท): ฝ่ายวัดผลเห็นในรายชื่อ มอบหมายวิชาได้ และได้บทบาทครูอัตโนมัติ", async () => {

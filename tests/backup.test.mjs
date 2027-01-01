@@ -58,7 +58,7 @@ async function restore(call, file, { skipRows = null } = {}) {
 test("สำรองและกู้คืนข้อมูล JSON: ข้อมูลกลับมาตรงไฟล์ทุกตาราง", async () => {
   const { env, call } = await setup();
   const sid = (await call("t1", "GET", `/api/homeroom?${Q}`, null, { expect: 200 })).data.students[0].id;
-  await call("t1", "PUT", `/api/homeroom/assessments?${Q}`, { changes: [{ student_id: sid, item_key: "trait_1", value: "3" }] }, { expect: 200 });
+  await call("t1", "PUT", `/api/homeroom/assessments?${Q}`, { changes: [{ student_id: sid, item_key: "trait_1_t1", value: "3" }] }, { expect: 200 });
   await call("t1", "PUT", `/api/homeroom/logs?${Q}`, { changes: [{ student_id: sid, type: "milk", date: "2026-11-03", value: "1" }] }, { expect: 200 });
   await call("t1", "GET", "/api/backup/tables", null, { expect: 403 });
   const file = await makeBackup(call);
@@ -76,7 +76,7 @@ test("สำรองและกู้คืนข้อมูล JSON: ข้�
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.deepEqual(env.DB.raw.prepare("SELECT * FROM gr_subjects ORDER BY id").all(), subjectsBefore);
   assert.equal(env.DB.raw.prepare("SELECT COUNT(*) n FROM gr_courses").get().n, file.tables.gr_courses.count);
-  assert.equal(env.DB.raw.prepare("SELECT value FROM gr_assessments WHERE item_key='trait_1'").get().value, "3");
+  assert.equal(env.DB.raw.prepare("SELECT value FROM gr_assessments WHERE item_key='trait_1_t1'").get().value, "3");
   assert.deepEqual(env.DB.raw.prepare("SELECT log_type FROM gr_daily_logs").all().map((x) => x.log_type), ["milk"]); // ตรงไฟล์พอดี
   assert.equal(env.DB.raw.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name LIKE 'gr\\_\\_restore%' ESCAPE '\\'").get().n, 0); // ลบตารางพักแล้ว
   assert.ok(env.DB.raw.prepare("SELECT 1 FROM gr_audit WHERE action='backup.restore'").get()); // ประวัติเดิมยังอยู่ + บันทึกการกู้คืน

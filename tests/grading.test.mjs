@@ -57,12 +57,12 @@ test("ผลการเรียนเฉลี่ยถ่วงชั่ว�
 
 test("สรุปการประเมินของครูประจำชั้น", () => {
   const trait = ASSESSMENT_GROUPS.find((g) => g.key === "trait");
-  const all = (v) => Object.fromEntries(trait.items.map(([k]) => [k, v]));
+  const all = (v) => Object.fromEntries(trait.items.flatMap(([k]) => [[`${k}_t1`, v], [`${k}_t2`, v]]));
   assert.equal(summarizeGroup(trait, all("3")), "3");
-  assert.equal(summarizeGroup(trait, { ...all("3"), trait_8: "0" }), "0");
+  assert.equal(summarizeGroup(trait, { ...all("3"), trait_8_t1: "0", trait_8_t2: "0" }), "0");
   // 3 จำนวน 7 ข้อ + 2 อีก 1 ข้อ = ดีเยี่ยม ตามเกณฑ์ (ตรงกับ ปพ.5 จริงเลขที่ 7)
-  assert.equal(summarizeGroup(trait, { ...all("3"), trait_8: "2" }), "3");
-  assert.equal(summarizeGroup(trait, { ...all("3"), trait_8: undefined }), null);
+  assert.equal(summarizeGroup(trait, { ...all("3"), trait_8_t1: "2", trait_8_t2: "2" }), "3");
+  assert.equal(summarizeGroup(trait, { ...all("3"), trait_8_t2: undefined }), null);
   const act = ASSESSMENT_GROUPS.find((g) => g.key === "act");
   assert.equal(summarizeGroup(act, { act_social_t2: "มผ" }), "มผ");
 });
