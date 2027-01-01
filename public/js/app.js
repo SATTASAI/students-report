@@ -387,6 +387,7 @@ export async function shell(active) {
     <div class="side-foot"><div class="who-box"><span class="avatar">${esc((me.user.full_name || "?").replace(/^(นางสาว|นาง|นาย|ครู)/, "").trim().slice(0, 1))}</span>
       <span><b>${esc(me.user.full_name)}</b><small id="whoRole">${esc(ROLES[role].label)}</small></span></div>
       ${role === "viewer" ? `<div class="small muted" style="padding:6px 10px">บัญชีผู้ชมภายนอก ดูได้อย่างเดียว · ซ่อนชื่อนักเรียน</div>` : `<a class="nav-item" href="https://system.banpadengschool.ac.th/account.html#devices" target="_blank" rel="noopener" title="ดูและออกจากระบบอุปกรณ์ที่ใช้บัญชีนี้ (เปิดในระบบบริหารโรงเรียน)">${MI.lock}<span>อุปกรณ์และความปลอดภัย</span></a>`}
+      <a class="nav-item" href="/manual.html">${MI.doc}<span>คู่มือการใช้งาน</span></a>
       <button class="nav-item" id="logoutBtn">${MI.out}<span>ออกจากระบบ</span></button></div>`;
   const mbar = document.createElement("header");
   mbar.className = "mobilebar";
