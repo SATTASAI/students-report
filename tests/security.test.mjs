@@ -66,8 +66,18 @@ test("ระบบผลการเรียน: เปลี่ยนสิท
   assert.match(page.headers.get("Content-Security-Policy"), /frame-ancestors 'self' https:\/\/system\.banpadengschool\.ac\.th/); // ฝังได้เฉพาะตัวเองและ portal
   const api = await call(env, "GET", "/api/me", null, { cookie: admin.cookie });
   assert.equal(api.res.headers.get("X-Content-Type-Options"), "nosniff");
-  assert.match(fs.readFileSync("public/login.html", "utf8"), /data-turnstile[\s\S]*onload=onSchoolTurnstile/);
+  // ล็อกอินที่ portal เท่านั้น (7 ธ.ค. 2569): หน้า login ไม่มีช่องรหัสผ่าน ส่วนหน้าผู้ปกครองยังมี Turnstile
+  const loginPage = fs.readFileSync("public/login.html", "utf8");
+  assert.match(loginPage, /system\.banpadengschool\.ac\.th\/api\/grades-sso/);
+  assert.doesNotMatch(loginPage, /type="password"/);
+  assert.match(fs.readFileSync("public/parent.html", "utf8"), /data-turnstile[\s\S]*onload=onSchoolTurnstile/);
   // โมดูลความปลอดภัยต้องเหมือนกับของระบบบริหารโรงเรียน (ใช้ตารางร่วมกัน)
   const sibling = new URL("../../banpadeng-school-db/src/lib/auth-sessions.js", import.meta.url);
-  if (fs.existsSync(sibling)) assert.equal(fs.readFileSync("src/lib/auth-sessions.js", "utf8"), fs.readFileSync(sibling, "utf8"));
+  // ยกเว้นค่า header (CSP/กรอบ/กล้อง) ซึ่งแต่ละระบบต้องตั้งต่างกัน
+  const shared = (file) => {
+    const src = fs.readFileSync(file, "utf8"), cut = src.replace(/export const CONTENT_SECURITY_POLICY = [\s\S]*?\]\.join\([^)]*\);/, "").replace(/(?:export )?const SECURITY_HEADERS = \{[\s\S]*?\n\};/, "");
+    assert.ok(cut.length < src.length && !/frame-ancestors|Permissions-Policy/.test(cut), "ตัดส่วน header ออกไม่ครบ");
+    return cut;
+  };
+  if (fs.existsSync(sibling)) assert.equal(shared("src/lib/auth-sessions.js"), shared(sibling));
 });

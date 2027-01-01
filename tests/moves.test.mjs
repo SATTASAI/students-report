@@ -56,7 +56,7 @@ test("คะแนนยกมา: ใช้แทนช่องคะแนน
   assert.equal(computeStudentResult(items.slice(2), { 3: 30, 4: 12 }, {}, { collect_ratio: 70 }, {}).grade, null);
 });
 
-test("ย้ายออก/ออกกลางคัน: หายจากรายชื่อทุกหน้า แต่ข้อมูลยังอยู่ ยกเลิกได้ และรับกลับด้วยเลขประจำตัวเดิม", async () => {
+test("ย้ายออก/ออกกลางคันหลังเปิดภาค: แสดงท้ายห้องพร้อมเลขที่เดิม เพื่อนไม่เลื่อนเลขที่ ข้อมูลยังอยู่ ยกเลิกได้ และรับกลับด้วยเลขประจำตัวเดิม", async () => {
   const { call, c, d } = await setup();
   const kids = d.students.filter((x) => x.enrollment_status === "enrolled");
   const leaver = kids[2];
@@ -66,13 +66,14 @@ test("ย้ายออก/ออกกลางคัน: หายจาก�
   await call("admin", "POST", "/api/moves/out", { student_id: leaver.id, reason: "x" }, { expect: 400 });
   await call("admin", "POST", "/api/moves/out", { student_id: leaver.id, reason: "dropout", term_number: 2, move_date: "2026-12-01", note: "ขาดเรียนต่อเนื่อง ติดตามไม่ได้" }, { expect: 200 });
   await call("admin", "POST", "/api/moves/out", { student_id: leaver.id, reason: "transfer" }, { expect: 409 });
-  // หายจากรายวิชา ห้องประจำชั้น กิจกรรม และ ปพ.6
+  // รายวิชา ห้องประจำชั้น ปพ.6 และกิจกรรม: อยู่ท้ายห้อง เลขที่เดิม (กติกา 15 ต.ค. 2569)
   let cd = (await call("t1", "GET", `/api/courses/${c.id}`, null, { expect: 200 })).data;
-  assert.ok(!cd.students.some((x) => x.id === leaver.id));
-  assert.deepEqual(cd.students.filter((x) => x.number).map((x) => x.number), cd.students.filter((x) => x.number).map((_, i) => i + 1));
-  assert.ok(!(await call("t1", "GET", `/api/homeroom?${Q}`, null, { expect: 200 })).data.students.some((x) => x.id === leaver.id));
-  assert.ok(!(await call("t1", "GET", `/api/reports/room?${Q}`, null, { expect: 200 })).data.students.some((x) => x.id === leaver.id));
-  assert.ok(!(await call("t1", "GET", `/api/activities?${Q}`, null, { expect: 200 })).data.students.some((x) => x.id === leaver.id));
+  assert.equal(cd.students.at(-1).id, leaver.id);
+  assert.equal(cd.students.at(-1).number, leaver.number);
+  assert.deepEqual(cd.students.filter((x) => x.id !== leaver.id).map((x) => [x.id, x.number]), d.students.filter((x) => x.id !== leaver.id).map((x) => [x.id, x.number]));
+  assert.equal(((await call("t1", "GET", `/api/homeroom?${Q}`, null, { expect: 200 })).data).students.at(-1).id, leaver.id);
+  assert.equal(((await call("t1", "GET", `/api/reports/room?${Q}`, null, { expect: 200 })).data).students.at(-1).id, leaver.id);
+  assert.equal(((await call("t1", "GET", `/api/activities?${Q}`, null, { expect: 200 })).data).students.at(-1).id, leaver.id);
   // ค้นหายังเจอ (soft delete) สถานะออกกลางคัน
   const found = (await call("admin", "GET", `/api/moves?q=${leaver.student_code}`, null, { expect: 200 })).data.results[0];
   assert.equal(found.status, "withdrawn");
@@ -89,7 +90,7 @@ test("ย้ายออก/ออกกลางคัน: หายจาก�
   cd = (await call("t1", "GET", `/api/courses/${c.id}`, null, { expect: 200 })).data;
   const back = cd.students.find((x) => x.id === leaver.id);
   assert.equal(back.student_code, leaver.student_code);
-  assert.equal(back.number, cd.students.filter((x) => x.number).length, "นักเรียนที่เข้าระหว่างปีได้เลขที่ต่อท้าย");
+  assert.equal(back.number, leaver.number, "กลับเข้าห้องเดิมในปีเดียวกันได้เลขที่เดิมคืน");
   await call("admin", "POST", "/api/moves/in", { student_id: leaver.id, grade_level: "ป.4", classroom: "1" }, { expect: 409 });
   // รับกลับในปีเดียวกันและมีคะแนนภาค 1 ในระบบแล้ว → ไม่ต้อง/ไม่ให้กรอกคะแนนยกมาทับ
   assert.equal(d.items[0].term_number, 1);

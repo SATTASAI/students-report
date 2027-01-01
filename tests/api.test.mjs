@@ -185,11 +185,11 @@ test("ครูประจำชั้น: ประเมินคุณลั
   assert.equal(imp.data.rows, 1);
   const hr = (await call("t1", "GET", "/api/homeroom?grade=ป.1&room=1", null, { expect: 200 })).data;
   const sid = hr.students[0].id;
-  await call("t1", "PUT", "/api/homeroom/assessments?grade=ป.1&room=1", { changes: [{ student_id: sid, item_key: "trait_1", value: "3" }] }, { expect: 200 });
-  await call("t1", "PUT", "/api/homeroom/assessments?grade=ป.1&room=1", { changes: [{ student_id: sid, item_key: "trait_1", value: "5" }] }, { expect: 400 });
+  await call("t1", "PUT", "/api/homeroom/assessments?grade=ป.1&room=1", { changes: [{ student_id: sid, item_key: "trait_1_t1", value: "3" }] }, { expect: 200 });
+  await call("t1", "PUT", "/api/homeroom/assessments?grade=ป.1&room=1", { changes: [{ student_id: sid, item_key: "trait_1_t1", value: "5" }] }, { expect: 400 });
   await call("t1", "PUT", "/api/homeroom/assessments?grade=ป.1&room=1", { changes: [{ student_id: sid, item_key: "hack", value: "1" }] }, { expect: 400 });
   // นักเรียนห้องอื่น
-  await call("t1", "PUT", "/api/homeroom/assessments?grade=ป.1&room=1", { changes: [{ student_id: 25, item_key: "trait_1", value: "1" }] }, { expect: 400 });
+  await call("t1", "PUT", "/api/homeroom/assessments?grade=ป.1&room=1", { changes: [{ student_id: 25, item_key: "trait_1_t1", value: "1" }] }, { expect: 400 });
   // บันทึกการมาเรียน: ตารางรายเดือน มาเรียนปกติไม่ต้องใส่
   const AQ = "/api/homeroom/attendance?grade=ป.1&room=1";
   const month = (await call("t1", "GET", `${AQ}&month=2026-11`, null, { expect: 200 })).data;

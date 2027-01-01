@@ -6,7 +6,7 @@ import {
   resolveYear, listRooms, roomRoster, yearResultsForStudents, assessmentsFor, attendanceRates,
   isPrimaryGrade, isKinderGrade, compareGrade, getSettings,
 } from "../lib/data.js";
-import { ASSESSMENT_GROUPS, summarizeGroup, clean } from "../../public/js/grading.js";
+import { ASSESSMENT_GROUPS, summarizeGroup, termValues, clean } from "../../public/js/grading.js";
 import { SAR_ITEM_KEYS, CORE_AREAS, DEFAULT_LEVELS } from "../../public/js/sar.js";
 import { LEARNING_AREAS } from "./admin.js";
 import { analyzeBody, setGrowthRefs, HFA_LEVELS } from "../../public/js/growth.js";
@@ -106,7 +106,9 @@ export async function sarData(env, year) {
       const trait = summarizeGroup(group("trait"), v), rtw = summarizeGroup(group("rtw"), v);
       if (trait != null) add(m, "trait_good", Number(trait) >= 2);
       if (rtw != null) add(m, "rtw_good", Number(rtw) >= 2);
-      for (const k of ["comp_2", "comp_3", "comp_4", "comp_5", "trait_7"]) if (v[k] != null && v[k] !== "") add(m, k, Number(v[k]) >= 2);
+      // รายข้อใช้ผลทั้งปี (เฉลี่ยภาค 1 และ 2) แบบเดียวกับผลสรุป — ข้อมูลเก็บแยกภาคเป็น <ข้อ>_t1/_t2
+      const yearly = { ...termValues(group("comp"), v), ...termValues(group("trait"), v) };
+      for (const k of ["comp_2", "comp_3", "comp_4", "comp_5", "trait_7"]) if (yearly[k] != null) add(m, k, Number(yearly[k]) >= 2);
       add(m, "act_pass", summarizeGroup(group("act"), v) === "ผ");
     }
   }
